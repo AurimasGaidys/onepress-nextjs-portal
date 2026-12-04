@@ -477,6 +477,59 @@ body[data-article="wide"] .entry {
   font-size: 14px;
 }
 
+/* ---------- Cookie banner ---------- */
+
+.cookie-notice {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+  color: var(--heading);
+  font-size: 14px;
+}
+
+.cookie-notice p {
+  flex: 1 1 280px;
+  margin: 0;
+}
+
+.cookie-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.cookie-actions button {
+  padding: 9px 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cookie-accept {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.cookie-reject {
+  background: transparent;
+  color: var(--heading);
+}
+
 /* ---------- Mobile ---------- */
 
 @media (max-width: 980px) {

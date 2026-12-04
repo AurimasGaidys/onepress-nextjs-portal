@@ -86,6 +86,20 @@ export type SiteConfig = {
   layout: LayoutVariants;
   /** Google Analytics 4 measurement id (G-...). Loaded only on the canonical domain. */
   ga4Id?: string;
+  /**
+   * Cookie banner. "consent": analytics cookies are off until the visitor
+   * accepts (what EU law expects). "notice": information only, analytics runs
+   * regardless. Omit to show nothing.
+   */
+  cookieNotice?: {
+    mode: "consent" | "notice";
+    text: string;
+    accept: string;
+    reject?: string;
+    /** Optional link to a privacy policy page. */
+    moreHref?: string;
+    moreLabel?: string;
+  };
   /** Env var name holding the Cloudflare zone id for purges. */
   cfZoneEnv?: string;
 };

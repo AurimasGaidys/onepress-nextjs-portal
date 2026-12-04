@@ -135,5 +135,13 @@ export const cityquest: SiteConfig = {
   },
   // Same property the WordPress site used (MonsterInsights).
   ga4Id: "G-0775CLGDYE",
+  cookieNotice: {
+    mode: "consent",
+    text: "Naudojame slapukus svetainės lankomumui matuoti. Ar sutinkate?",
+    accept: "Sutinku",
+    reject: "Atmesti",
+    moreHref: "/privacy-policy/",
+    moreLabel: "Privatumo politika",
+  },
   cfZoneEnv: "CITYQUEST_CF_ZONE_ID",
 };
