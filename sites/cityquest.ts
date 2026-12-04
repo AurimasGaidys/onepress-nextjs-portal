@@ -133,5 +133,7 @@ export const cityquest: SiteConfig = {
     columns: 3,
     article: "narrow",
   },
+  // Same property the WordPress site used (MonsterInsights).
+  ga4Id: "G-0775CLGDYE",
   cfZoneEnv: "CITYQUEST_CF_ZONE_ID",
 };

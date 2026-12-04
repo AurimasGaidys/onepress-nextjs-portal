@@ -84,6 +84,8 @@ export type SiteConfig = {
   authors?: Record<string, { id: number; name: string }>;
   theme: ThemeTokens;
   layout: LayoutVariants;
+  /** Google Analytics 4 measurement id (G-...). Loaded only on the canonical domain. */
+  ga4Id?: string;
   /** Env var name holding the Cloudflare zone id for purges. */
   cfZoneEnv?: string;
 };

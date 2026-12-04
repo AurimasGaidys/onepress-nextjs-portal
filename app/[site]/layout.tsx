@@ -4,6 +4,7 @@ import { getSite } from "@/sites";
 import { themeCss } from "@/lib/theme";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { Analytics } from "@/components/Analytics";
 import "../globals.css";
 import "../site-styles/cityquest.css";
 
@@ -46,6 +47,7 @@ export default async function SiteLayout({ children, params }: Props) {
         <Header site={site} />
         <main className="container main">{children}</main>
         <Footer site={site} />
+        {site.ga4Id && <Analytics ga4Id={site.ga4Id} domain={site.domains[0]} />}
       </body>
     </html>
   );
