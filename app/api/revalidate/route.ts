@@ -8,7 +8,7 @@ import { tags } from "@/lib/wp";
  * Called by the WordPress plugin when a post is published, updated or deleted.
  *   POST /api/revalidate/   (keep the trailing slash)
  *   Header: x-revalidate-secret: <REVALIDATE_SECRET>
- *   Body:   { "site": "cityquest", "slug": "my-article", "categories": ["news"] }
+ *   Body:   { "site": "cityquest", "slug": "my-article", "path": "/my-article/", "categories": ["news"] }
  * 1. Refreshes the Next.js cache for that article and the listing pages.
  * 2. Purges the same URLs from Cloudflare (if a token and zone id are set).
  */
@@ -24,6 +24,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as {
     site?: string;
     slug?: string;
+    path?: string;
     categories?: string[];
   } | null;
   const site = body?.site ? getSite(body.site) : undefined;
@@ -38,8 +39,11 @@ export async function POST(request: Request) {
   revalidatePath(`/${site.id}`);
   if (slug) {
     revalidateTag(tags.entry(site, slug), { expire: 0 });
-    revalidatePath(`/${site.id}/${slug}`);
-    paths.push(`/${slug}/`);
+    // The permalink path covers events, products and nested pages too.
+    const given = body?.path ?? "";
+    const path = /^\/[a-z0-9\-%_./]*\/$/i.test(given) && !given.includes("..") ? given : `/${slug}/`;
+    revalidatePath(`/${site.id}${path.replace(/\/$/, "")}`);
+    paths.push(path);
   }
   for (const c of categories) {
     revalidatePath(`/${site.id}/category/${c}`);

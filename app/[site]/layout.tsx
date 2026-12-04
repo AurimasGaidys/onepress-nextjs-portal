@@ -5,6 +5,7 @@ import { themeCss } from "@/lib/theme";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import "../globals.css";
+import "../site-styles/cityquest.css";
 
 type Props = { children: React.ReactNode; params: Promise<{ site: string }> };
 

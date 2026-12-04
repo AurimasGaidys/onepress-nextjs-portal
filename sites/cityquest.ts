@@ -18,9 +18,9 @@ const cities = [
   ["Trakai", "trakuose"],
 ] as const;
 
-// NOTE: city slugs above follow the pattern seen on the live site
-// (/ka-veikti-anyksciuose/, /renginiai-anyksciuose/). Verify each one
-// against the live menu before launch.
+// Slugs copied from the live menu (2026-12-04). eventSlug lists the cities
+// whose events page does not follow the /renginiai-{slug}/ pattern.
+const eventSlug: Record<string, string> = { pakruojyje: "pakruojo-kraste" };
 
 export const cityquest: SiteConfig = {
   id: "cityquest",
@@ -37,27 +37,63 @@ export const cityquest: SiteConfig = {
   nav: [
     {
       label: "Ką veikti",
-      href: "#",
+      href: "/ka-veikti/",
       children: cities.map(([label, slug]) => ({ label, href: `/ka-veikti-${slug}/` })),
     },
     {
       label: "Šventės ir mugės",
-      href: "#",
+      href: "/miestu-sventes/",
       children: [
-        ...cities.map(([label, slug]) => ({ label, href: `/renginiai-${slug}/` })),
+        ...cities.map(([label, slug]) => ({
+          label,
+          href: `/renginiai-${eventSlug[slug] ?? slug}/`,
+        })),
         { label: "Kaziuko mugė", href: "/kaziuko-muge/" },
+        { label: "Derliaus šventės", href: "/derliaus-sventes/" },
+        { label: "Kalėdų eglės įžiebimas", href: "/kaledines-eglutes-iziebimas/" },
+        { label: "Kalėdų mugės", href: "/kaledu-muges/" },
         { label: "Užgavėnės", href: "/uzgavenes/" },
       ],
     },
     { label: "Renginių naujienos", href: "/category/idomus-renginiai/" },
+    { label: "Patarimai", href: "/category/gyvenimiski-patarimai/" },
+    { label: "EU parama", href: "/eu-parama/" },
   ],
   home: {
     title: "Kas vyksta Lietuvos miestuose",
     intro:
       "Miestų šventės, mugės ir festivaliai su datomis, kurias patikrinome. Ir penkiolika gidų, ką veikti tuose pačiuose miestuose likusias metų dienas.",
     newsTitle: "Renginių naujienos",
+    // The live homepage is WordPress page 15393; its hand-written "cq" block
+    // (search, city picker, upcoming festivals) is rendered as-is, so editors
+    // keep maintaining it in WordPress.
+    wpPageId: 15393,
+    wpBlockClass: "cq",
+    newsCategoryId: 27,
+    newsCount: 6,
+    newsMore: { label: "Visos renginių naujienos", href: "/category/idomus-renginiai/" },
   },
   footerText: "© CityQuest",
+  // Shop and events calendar were removed (2026-12-04): their old URLs go to
+  // the closest living page instead of returning 404.
+  redirects: [
+    { from: "/product/", to: "/ghosts/" },
+    { from: "/product-category/", to: "/ghosts/" },
+    { from: "/shop/", to: "/ghosts/" },
+    { from: "/event/", to: "/miestu-sventes/" },
+    { from: "/events/", to: "/miestu-sventes/" },
+  ],
+  // Authors are noindex here; products and events no longer exist.
+  sitemapExclude: ["author", "product", "product_cat", "tribe_events", "tribe_events_cat"],
+  // From the live author sitemap (2026-12-04).
+  authors: {
+    "functions-bot": { id: 2, name: "Ponas Botas" },
+    "kasparas-turkslys": { id: 9, name: "Kasparas Turkšlys" },
+    "mblinasurgagmail-com": { id: 1, name: "News Editor" },
+    aurimas: { id: 3, name: "Aurimas Gaidys" },
+    "rimas-grybutis": { id: 7, name: "Rimo mintys" },
+    "kristina-tamsimova": { id: 8, name: "Kristina Tamsimova" },
+  },
   // Values measured from the live site (Open Sans, grey text, white header,
   // bordered 3-column cards, gold accent link).
   theme: {

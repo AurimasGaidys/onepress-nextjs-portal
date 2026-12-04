@@ -7,7 +7,11 @@ import type { SiteConfig } from "@/sites/types";
  * - turns absolute links to the WordPress host into relative links,
  *   so visitors stay on the Next.js site
  */
-export function prepareContent(site: SiteConfig, html: string): string {
+export function prepareContent(
+  site: SiteConfig,
+  html: string,
+  extra: { extraTags?: string[]; extraAttributes?: Record<string, string[]> } = {},
+): string {
   const wpHosts = new Set([new URL(site.wpUrl).host, ...site.domains]);
 
   return sanitizeHtml(html, {
@@ -20,6 +24,7 @@ export function prepareContent(site: SiteConfig, html: string): string {
       "source",
       "video",
       "audio",
+      ...(extra.extraTags ?? []),
     ]),
     allowedAttributes: {
       "*": ["class", "id", "style"],
@@ -31,6 +36,7 @@ export function prepareContent(site: SiteConfig, html: string): string {
       audio: ["src", "controls"],
       td: ["colspan", "rowspan"],
       th: ["colspan", "rowspan", "scope"],
+      ...(extra.extraAttributes ?? {}),
     },
     allowedStyles: {
       "*": {
@@ -63,6 +69,41 @@ export function prepareContent(site: SiteConfig, html: string): string {
         attribs: { ...attribs, loading: attribs.loading ?? "lazy", decoding: "async" },
       }),
     },
+  });
+}
+
+/** Returns the first element (with its children) that carries the given class. */
+export function extractBlock(html: string, className: string): string | null {
+  const open = new RegExp(`<(div|section)\\b[^>]*class="[^"]*\\b${className}\\b(?![-_\\w])[^"]*"[^>]*>`, "i");
+  const match = open.exec(html);
+  if (!match) return null;
+  const tag = match[1].toLowerCase();
+  const token = new RegExp(`<(/?)${tag}\\b[^>]*>`, "gi");
+  token.lastIndex = match.index;
+  let depth = 0;
+  let m: RegExpExecArray | null;
+  while ((m = token.exec(html))) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return html.slice(match.index, token.lastIndex);
+  }
+  return null;
+}
+
+/** Like prepareContent, but also keeps the search form of a landing block. */
+export function prepareLandingBlock(site: SiteConfig, html: string): string {
+  const cleaned = prepareContent(site, html, {
+    extraTags: ["form", "input", "button", "label"],
+    extraAttributes: {
+      form: ["action", "method", "role"],
+      input: ["type", "name", "placeholder", "aria-label", "required"],
+      button: ["type"],
+      label: ["for"],
+    },
+  });
+  // Every form in the block is a site search: send it to our search page.
+  return cleaned.replace(/<form\b([^>]*)>/gi, (_all, attrs: string) => {
+    const rest = attrs.replace(/\s(action|method)="[^"]*"/gi, "");
+    return `<form${rest} action="/search/" method="get">`;
   });
 }
 

@@ -18,9 +18,9 @@ export function Header({ site }: { site: SiteConfig }) {
               <li key={item.label} className={item.children ? "has-children" : undefined}>
                 {item.children ? (
                   <>
-                    <span className="nav-link" tabIndex={0}>
+                    <a className="nav-link" href={item.href}>
                       {item.label}
-                    </span>
+                    </a>
                     <ul className="submenu">
                       {item.children.map((child) => (
                         <li key={child.href}>

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Headless Revalidate
  * Description: Tells the Next.js frontend to refresh a page when a post or page is published, updated or removed.
- * Version: 0.1.0
+ * Version: 0.2.0
  *
  * Add to wp-config.php:
  *   define('HEADLESS_REVALIDATE_URL', 'https://next.cityquest.lt/api/revalidate/');
@@ -34,6 +34,7 @@ function headless_revalidate_notify($post) {
         'body'     => wp_json_encode(array(
             'site'       => HEADLESS_SITE_ID,
             'slug'       => $post->post_name,
+            'path'       => wp_make_link_relative(get_permalink($post)),
             'categories' => is_array($categories) ? array_values($categories) : array(),
         )),
     ));

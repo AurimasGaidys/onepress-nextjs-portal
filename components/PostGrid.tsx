@@ -4,7 +4,7 @@ import { formatDate } from "@/lib/content";
 function PostCard({ post, featured = false }: { post: WpEntry; featured?: boolean }) {
   return (
     <article className={featured ? "card card-featured" : "card"}>
-      <a className="card-image" href={`/${post.slug}/`} tabIndex={-1} aria-hidden="true">
+      <a className="card-image" href={post.path} tabIndex={-1} aria-hidden="true">
         {post.image && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={post.image.src} alt="" loading={featured ? "eager" : "lazy"} />
@@ -12,7 +12,7 @@ function PostCard({ post, featured = false }: { post: WpEntry; featured?: boolea
       </a>
       <div className="card-body">
         <h3 className="card-title">
-          <a href={`/${post.slug}/`}>{post.title}</a>
+          <a href={post.path}>{post.title}</a>
         </h3>
         <time className="card-date" dateTime={post.date}>
           {formatDate(post.date)}

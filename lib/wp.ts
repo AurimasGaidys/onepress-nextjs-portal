@@ -1,15 +1,30 @@
 import type { SiteConfig } from "@/sites/types";
+import { renderDivi } from "@/lib/divi";
 
 export const REVALIDATE = Number(process.env.REVALIDATE_SECONDS ?? 300);
+export const PER_PAGE = 12;
 
 export type WpImage = { src: string; alt: string; width?: number; height?: number };
 
-export type WpTerm = { id: number; name: string; slug: string };
+export type WpTerm = {
+  id: number;
+  name: string;
+  slug: string;
+  /** Path on the public site, e.g. /category/travel/lithuania/ */
+  path: string;
+  description?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+};
+
+export type WpEntryType = "post" | "page";
 
 export type WpEntry = {
   id: number;
-  type: "post" | "page";
+  type: WpEntryType;
   slug: string;
+  /** Path on the public site, taken from the WordPress permalink. */
+  path: string;
   date: string;
   modified: string;
   title: string;
@@ -25,21 +40,69 @@ export type WpEntry = {
   };
 };
 
+export type Paged<T> = { items: T[]; totalPages: number };
+
 export const tags = {
   site: (site: SiteConfig) => `${site.id}:all`,
   list: (site: SiteConfig) => `${site.id}:lists`,
   entry: (site: SiteConfig, slug: string) => `${site.id}:entry:${slug}`,
 };
 
-async function wpFetch(site: SiteConfig, path: string, cacheTags: string[]) {
-  const res = await fetch(`${site.wpUrl}/wp-json/wp/v2/${path}`, {
-    headers: { Accept: "application/json" },
-    next: { revalidate: REVALIDATE, tags: [tags.site(site), ...cacheTags] },
-  });
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// At most this many requests reach WordPress at once (per server process), so a
+// crawl burst on a cold cache cannot overload it.
+const MAX_PARALLEL = Number(process.env.WP_MAX_PARALLEL ?? 3);
+let active = 0;
+const waiting: (() => void)[] = [];
+
+async function withSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (active >= MAX_PARALLEL) await new Promise<void>((resolve) => waiting.push(resolve));
+  active++;
+  try {
+    return await task();
+  } finally {
+    active--;
+    waiting.shift()?.();
+  }
+}
+
+const BACKOFF_MS = [1000, 3000, 6000];
+
+async function apiFetch(site: SiteConfig, path: string, cacheTags: string[]) {
+  const url = `${site.wpUrl}/wp-json/${path}`;
+  const headers = { Accept: "application/json" };
+  let res: Response | null = null;
+  let lastError: unknown;
+
+  // WordPress occasionally answers 5xx under load. Retry with a growing pause
+  // before giving up, so a hiccup never turns into an error page
+  // (retries skip the cache on purpose).
+  for (let attempt = 0; attempt <= BACKOFF_MS.length; attempt++) {
+    try {
+      res = await withSlot(() =>
+        fetch(
+          url,
+          attempt === 0
+            ? { headers, next: { revalidate: REVALIDATE, tags: [tags.site(site), ...cacheTags] } }
+            : { headers, cache: "no-store" },
+        ),
+      );
+      if (res.status < 500) break;
+    } catch (error) {
+      lastError = error;
+      res = null;
+    }
+    if (attempt < BACKOFF_MS.length) await sleep(BACKOFF_MS[attempt]);
+  }
+
+  if (!res) throw new Error(`WordPress unreachable for ${path}: ${String(lastError)}`);
   if (!res.ok) {
-    // 400 is what WordPress returns for a page number past the end.
-    if (res.status === 400 || res.status === 404) return { data: null, totalPages: 0 };
-    throw new Error(`WordPress ${res.status} for ${path}`);
+    // 400: page number past the end. 401/403: endpoint closed by a security plugin.
+    if ([400, 401, 403, 404].includes(res.status)) return { data: null, totalPages: 0 };
+    throw new Error(`WordPress ${res.status} for ${path} (after ${BACKOFF_MS.length} retries)`);
   }
   return {
     data: await res.json(),
@@ -47,19 +110,52 @@ async function wpFetch(site: SiteConfig, path: string, cacheTags: string[]) {
   };
 }
 
-function stripTags(html: string) {
-  return html
-    .replace(/<[^>]+>/g, "")
-    .replace(/&hellip;|\[&hellip;\]/g, "…")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&#8211;/g, "–")
-    .replace(/&#8220;|&#8222;|&#8221;|&quot;/g, '"')
-    .replace(/&#8217;|&#039;/g, "'")
-    .trim();
+const wpFetch = (site: SiteConfig, path: string, cacheTags: string[]) =>
+  apiFetch(site, `wp/v2/${path}`, cacheTags);
+
+export function toPath(url: string | undefined): string {
+  if (!url) return "/";
+  try {
+    return new URL(url, "https://x").pathname;
+  } catch {
+    return "/";
+  }
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+function decodeEntities(text: string) {
+  // Numeric entities are decoded as-is, so typographic quotes and dashes stay
+  // exactly as WordPress shows them.
+  return text
+    .replace(/\[&hellip;\]|&hellip;/g, "…")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&ndash;/g, "–")
+    .replace(/&mdash;/g, "—")
+    .replace(/&quot;/g, '"')
+    .replace(/&#(\d+);/g, (_m, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_m, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function stripTags(html: string) {
+  return decodeEntities(html.replace(/<[^>]+>/g, "")).trim();
+}
+
+
+function mapTerm(raw: any): WpTerm {
+  const yoast = raw.yoast_head_json;
+  return {
+    id: raw.id,
+    name: decodeEntities(raw.name ?? ""),
+    slug: raw.slug,
+    path: toPath(raw.link),
+    description: raw.description ? stripTags(raw.description) : undefined,
+    seoTitle: yoast?.title,
+    seoDescription: yoast?.description,
+  };
+}
+
 function mapEntry(raw: any): WpEntry {
   const media = raw._embedded?.["wp:featuredmedia"]?.[0];
   const terms: any[] = (raw._embedded?.["wp:term"] ?? []).flat();
@@ -68,11 +164,12 @@ function mapEntry(raw: any): WpEntry {
     id: raw.id,
     type: raw.type === "page" ? "page" : "post",
     slug: raw.slug,
+    path: toPath(raw.link),
     date: raw.date,
     modified: raw.modified,
     title: stripTags(raw.title?.rendered ?? ""),
     excerpt: stripTags(raw.excerpt?.rendered ?? ""),
-    content: raw.content?.rendered ?? "",
+    content: renderDivi(raw.content?.rendered ?? ""),
     image: media?.source_url
       ? {
           src: media.media_details?.sizes?.medium_large?.source_url ?? media.source_url,
@@ -81,9 +178,7 @@ function mapEntry(raw: any): WpEntry {
           height: media.media_details?.height,
         }
       : undefined,
-    categories: terms
-      .filter((t) => t?.taxonomy === "category")
-      .map((t) => ({ id: t.id, name: t.name, slug: t.slug })),
+    categories: terms.filter((t) => t?.taxonomy === "category").map(mapTerm),
     seo: yoast
       ? {
           title: yoast.title,
@@ -96,43 +191,88 @@ function mapEntry(raw: any): WpEntry {
 }
 
 const LIST_FIELDS =
-  "_fields=id,type,slug,date,modified,title,excerpt,featured_media,_links,_embedded";
+  "_fields=id,type,slug,link,date,modified,title,excerpt,featured_media,_links,_embedded";
 
+/** Lists posts with optional filters (category, tag). */
 export async function getPosts(
   site: SiteConfig,
-  opts: { page?: number; perPage?: number; category?: number } = {},
-) {
-  const { page = 1, perPage = 12, category } = opts;
+  opts: {
+    page?: number;
+    perPage?: number;
+    restBase?: string;
+    filter?: Record<string, string | number>;
+  } = {},
+): Promise<Paged<WpEntry>> {
+  const { page = 1, perPage = PER_PAGE, restBase = "posts", filter = {} } = opts;
   const query = [
     `per_page=${perPage}`,
     `page=${page}`,
     "_embed=wp:featuredmedia",
     LIST_FIELDS,
-    category ? `categories=${category}` : "",
-  ]
-    .filter(Boolean)
-    .join("&");
-  const { data, totalPages } = await wpFetch(site, `posts?${query}`, [tags.list(site)]);
-  return { posts: ((data as any[]) ?? []).map(mapEntry), totalPages };
+    ...Object.entries(filter).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`),
+  ].join("&");
+  const { data, totalPages } = await wpFetch(site, `${restBase}?${query}`, [tags.list(site)]);
+  return { items: (Array.isArray(data) ? data : []).map(mapEntry), totalPages };
 }
 
-/** Finds a post by slug, falling back to a WordPress page with that slug. */
-export async function getEntryBySlug(site: SiteConfig, slug: string): Promise<WpEntry | null> {
-  const safe = encodeURIComponent(slug);
-  for (const type of ["posts", "pages"] as const) {
-    const { data } = await wpFetch(site, `${type}?slug=${safe}&_embed=wp:featuredmedia,wp:term`, [
-      tags.entry(site, slug),
-    ]);
-    if (Array.isArray(data) && data.length > 0) return mapEntry(data[0]);
-  }
-  return null;
-}
-
-export async function getCategoryBySlug(site: SiteConfig, slug: string): Promise<WpTerm | null> {
+/** One entry of a post type by slug ("posts", "pages"). */
+export async function getBySlug(
+  site: SiteConfig,
+  restBase: string,
+  slug: string,
+): Promise<WpEntry | null> {
   const { data } = await wpFetch(
     site,
-    `categories?slug=${encodeURIComponent(slug)}&_fields=id,name,slug`,
-    [tags.list(site)],
+    `${restBase}?slug=${encodeURIComponent(slug)}&_embed=wp:featuredmedia,wp:term`,
+    [tags.entry(site, slug)],
   );
-  return Array.isArray(data) && data.length > 0 ? (data[0] as WpTerm) : null;
+  return Array.isArray(data) && data.length > 0 ? mapEntry(data[0]) : null;
+}
+
+/** A term by slug from a taxonomy REST base ("categories", "tags"). */
+export async function getTermBySlug(
+  site: SiteConfig,
+  restBase: string,
+  slug: string,
+): Promise<WpTerm | null> {
+  const { data } = await wpFetch(site, `${restBase}?slug=${encodeURIComponent(slug)}`, [
+    tags.list(site),
+  ]);
+  return Array.isArray(data) && data.length > 0 ? mapTerm(data[0]) : null;
+}
+
+/** Content and SEO fields of one WordPress page (used for the landing page). */
+export async function getPageById(
+  site: SiteConfig,
+  id: number,
+): Promise<{ content: string; seoTitle?: string; seoDescription?: string } | null> {
+  const { data } = await wpFetch(site, `pages/${id}?_fields=id,content,yoast_head_json`, [
+    tags.list(site),
+  ]);
+  const raw = data as any;
+  if (!raw?.content) return null;
+  return {
+    content: raw.content.rendered ?? "",
+    seoTitle: raw.yoast_head_json?.title,
+    seoDescription: raw.yoast_head_json?.description,
+  };
+}
+
+/* ---------- Search ---------- */
+
+export type WpSearchHit = { id: number; title: string; path: string; type: string };
+
+export async function searchSite(site: SiteConfig, term: string): Promise<WpSearchHit[]> {
+  const q = encodeURIComponent(term.slice(0, 80));
+  const { data } = await wpFetch(
+    site,
+    `search?search=${q}&per_page=30&type=post&subtype=post,page&_fields=id,title,url,subtype`,
+    [],
+  );
+  return (Array.isArray(data) ? data : []).map((hit: any) => ({
+    id: hit.id,
+    title: stripTags(hit.title ?? ""),
+    path: toPath(hit.url),
+    type: hit.subtype,
+  }));
 }

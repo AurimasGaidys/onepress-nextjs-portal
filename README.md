@@ -23,7 +23,10 @@ Production: `npm run build`, then `node .next/standalone/server.js`
 | Site config | `sites/<id>.ts` | WordPress URL, domains, menu, texts, design tokens, layout variants |
 | WordPress client | `lib/wp.ts` | REST API calls, cached and tagged per site and per article |
 | HTML cleaning | `lib/content.ts` | Sanitises article HTML, makes internal links relative |
-| Pages | `app/[site]/...` | Home, article or page by slug, category |
+| Pages | `app/[site]/page.tsx`, `app/[site]/[...path]/page.tsx` | Home, and one catch-all route for every other WordPress URL |
+| URL rules | `lib/routes.ts` | Maps each WordPress URL shape (post, page, category, tag, author, pagination, removed sections) to content or a permanent redirect |
+| Sitemaps and feeds | `app/api/wp-passthrough/` | Re-serves Yoast sitemaps and RSS feeds from WordPress under the public domain |
+| URL checker | `scripts/check-urls.mjs` | Tests the live sitemap against the new site; run before every launch |
 | Publish hook | `app/api/revalidate/route.ts` | Refreshes Next.js cache and purges Cloudflare |
 | WordPress plugin | `wordpress-plugin/headless-revalidate/` | Calls the publish hook on save |
 
@@ -54,9 +57,17 @@ under `body[data-...="new-variant"]`.
 2. Do not enable "ignore query string" (the `_rsc` parameter must stay in the cache key).
 3. Create an API token with "Cache Purge" permission; set `CLOUDFLARE_API_TOKEN` and `CITYQUEST_CF_ZONE_ID`.
 
-## Not in this version yet
+## Before launch: URL check
 
-- Events calendar pages, homepage city selector and "upcoming festivals" block
-- Search, category pagination, sitemap
-- Images still load from the WordPress domain
-- WooCommerce
+```bash
+node scripts/check-urls.mjs --source https://cityquest.lt --target http://localhost:3000 --posts all
+```
+
+It reads every URL from the live sitemap, requests it on the new site, and compares
+title, description, canonical and h1 on a sample. Exit code 1 means broken URLs: do not launch.
+
+## Known limits
+
+- Author pages show the latest articles (WordPress blocks author queries) and are noindex
+- Shop and events calendar are removed; their URLs redirect (see `redirects` in the site config)
+- WordPress admin, login, xmlrpc and REST API paths return 404 on the public site by design

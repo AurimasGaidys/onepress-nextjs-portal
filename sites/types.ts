@@ -16,6 +16,15 @@ export type ThemeTokens = {
     headerText: string;
     footerBg: string;
     footerText: string;
+  /**
+   * Removed sections: any path starting with `from` is permanently
+   * redirected to `to` (so old URLs never return 404).
+   */
+  redirects?: { from: string; to: string }[];
+  /** Yoast sitemap files to leave out of the sitemap index, by name prefix. */
+  sitemapExclude?: string[];
+  /** Author archive URLs (/author/{slug}/) that existed on the WordPress site. */
+  authors?: Record<string, { id: number; name: string }>;
   };
   fonts: {
     body: string;
@@ -49,8 +58,30 @@ export type SiteConfig = {
   locale: string;
   logo: { src: string; alt: string; height: number };
   nav: NavItem[];
-  home: { title: string; intro: string; newsTitle: string };
+  home: {
+    /** Fallback heading and intro when no WordPress block is configured or found. */
+    title: string;
+    intro: string;
+    newsTitle: string;
+    /** WordPress page whose content holds the hand-written landing block. */
+    wpPageId?: number;
+    /** Class of the element to lift out of that page (e.g. "cq"). */
+    wpBlockClass?: string;
+    /** Show news only from this WordPress category id. */
+    newsCategoryId?: number;
+    newsCount?: number;
+    newsMore?: { label: string; href: string };
+  };
   footerText: string;
+  /**
+   * Removed sections: any path starting with `from` is permanently
+   * redirected to `to` (so old URLs never return 404).
+   */
+  redirects?: { from: string; to: string }[];
+  /** Yoast sitemap files to leave out of the sitemap index, by name prefix. */
+  sitemapExclude?: string[];
+  /** Author archive URLs (/author/{slug}/) that existed on the WordPress site. */
+  authors?: Record<string, { id: number; name: string }>;
   theme: ThemeTokens;
   layout: LayoutVariants;
   /** Env var name holding the Cloudflare zone id for purges. */
