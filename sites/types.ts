@@ -29,7 +29,10 @@ export type ThemeTokens = {
   fonts: {
     body: string;
     heading: string;
-    /** Stylesheet URL that loads the fonts (optional). */
+    /**
+     * External stylesheet that loads the fonts (optional). It blocks rendering,
+     * so prefer a font bundled with the app where one is available.
+     */
     stylesheet?: string;
   };
   fontSize: { base: string; h1: string; h2: string; cardTitle: string };

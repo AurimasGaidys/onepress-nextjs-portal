@@ -116,10 +116,9 @@ export const cityquest: SiteConfig = {
       footerText: "#bbbbbb",
     },
     fonts: {
-      body: '"Open Sans", Arial, sans-serif',
-      heading: '"Open Sans", Arial, sans-serif',
-      stylesheet:
-        "https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap",
+      // "Open Sans Variable" is bundled with the app (see app/[site]/layout.tsx).
+      body: '"Open Sans Variable", "Open Sans", Arial, sans-serif',
+      heading: '"Open Sans Variable", "Open Sans", Arial, sans-serif',
     },
     fontSize: { base: "15px", h1: "34px", h2: "24px", cardTitle: "17px" },
     radius: "3px",
