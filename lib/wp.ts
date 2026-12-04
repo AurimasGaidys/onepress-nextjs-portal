@@ -258,6 +258,43 @@ export async function getPageById(
   };
 }
 
+/* ---------- Authors (needs the headless-revalidate plugin, v0.3+) ---------- */
+
+export type WpAuthorPage = Paged<WpEntry> & { name: string; description?: string };
+
+/**
+ * An author's posts through the plugin's own REST route. Returns null when
+ * the plugin is not installed or the author has no published posts.
+ */
+export async function getAuthorPosts(
+  site: SiteConfig,
+  slug: string,
+  page: number,
+): Promise<WpAuthorPage | null> {
+  const { data } = await apiFetch(
+    site,
+    `headless/v1/writer/${encodeURIComponent(slug)}?page=${page}&per_page=${PER_PAGE}`,
+    [tags.list(site)],
+  );
+  const body = data as any;
+  if (!body || !Array.isArray(body.ids)) return null;
+  const items =
+    body.ids.length > 0
+      ? (
+          await getPosts(site, {
+            perPage: PER_PAGE,
+            filter: { include: body.ids.join(","), orderby: "include" },
+          })
+        ).items
+      : [];
+  return {
+    name: decodeEntities(String(body.name ?? slug)),
+    description: body.description ? stripTags(String(body.description)) : undefined,
+    items,
+    totalPages: Number(body.total_pages ?? 1),
+  };
+}
+
 /* ---------- Search ---------- */
 
 export type WpSearchHit = { id: number; title: string; path: string; type: string };

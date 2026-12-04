@@ -1,0 +1,14 @@
+{
+  "apphosting": {
+    "backendId": "onepress-portal",
+    "rootDir": "/",
+    "ignore": [
+      "node_modules",
+      ".git",
+      ".next",
+      ".env.local",
+      "firebase-debug.log",
+      "firebase-debug.*.log"
+    ]
+  }
+}

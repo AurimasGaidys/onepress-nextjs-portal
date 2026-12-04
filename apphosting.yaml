@@ -1,0 +1,43 @@
+# Firebase App Hosting settings (test deployment in project portals-lt).
+
+runConfig:
+  minInstances: 0
+  maxInstances: 2
+  memoryMiB: 1024
+  cpu: 1
+  concurrency: 80
+
+env:
+  # Site shown on hostnames that are not listed in any site config
+  # (the *.hosted.app test URL).
+  - variable: DEFAULT_SITE
+    value: cityquest
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # Test deployment: keep search engines out.
+  - variable: SITE_NOINDEX
+    value: "1"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  - variable: REVALIDATE_SECONDS
+    value: "300"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # WordPress on cityquest.lt answers 500 under load; keep requests gentle.
+  - variable: WP_MAX_PARALLEL
+    value: "3"
+    availability:
+      - BUILD
+      - RUNTIME
+
+  # To enable the publish hook, create the secret once with
+  #   firebase apphosting:secrets:set revalidate-secret --project portals-lt
+  # and then uncomment:
+  # - variable: REVALIDATE_SECRET
+  #   secret: revalidate-secret

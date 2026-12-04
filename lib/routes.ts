@@ -1,5 +1,6 @@
 import type { SiteConfig } from "@/sites/types";
 import {
+  getAuthorPosts,
   getBySlug,
   getPosts,
   getTermBySlug,
@@ -135,12 +136,26 @@ export async function resolvePath(site: SiteConfig, rawSegments: string[]): Prom
   }
 
   if (head === "author" && rest.length === 2) {
+    const basePath = `/author/${last}/`;
+    // Real archive, when the WordPress plugin provides the author's posts.
+    const first = await getAuthorPosts(site, last, 1);
+    if (first) {
+      return archive(
+        {
+          title: first.name,
+          description: first.description,
+          seoTitle: `${first.name}, Author at ${site.name}`,
+          basePath,
+        },
+        page,
+        async (p) => (p === 1 ? first : ((await getAuthorPosts(site, last, p)) ?? { items: [], totalPages: 0 })),
+      );
+    }
+    // Fallback without the plugin: known authors get a page with the latest
+    // articles, kept out of the search index because it is not their archive.
     const author = site.authors?.[last];
     if (!author) return null;
-    const basePath = `/author/${last}/`;
     if (page > 1) return { kind: "redirect", to: basePath };
-    // WordPress does not expose posts per author publicly, so this page shows
-    // the latest articles and is kept out of the search index.
     return archive({ title: author.name, basePath, noindex: true }, 1, async () => ({
       items: (await getPosts(site, { page: 1 })).items,
       totalPages: 1,
