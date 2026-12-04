@@ -122,6 +122,26 @@ export function toPath(url: string | undefined): string {
   }
 }
 
+/**
+ * Media library URLs (https://cms.../wp-content/uploads/x.jpg, or the same on
+ * the public domain) become relative paths. The browser then asks the public
+ * site for them and proxy.ts forwards the request to WordPress, so the cms
+ * address never shows up in pages and images are cached with the site.
+ */
+export function localAsset(site: SiteConfig, url: string | undefined): string | undefined {
+  if (!url) return url;
+  try {
+    const parsed = new URL(url, site.wpUrl);
+    const hosts = [new URL(site.wpUrl).host, ...site.domains];
+    if (hosts.includes(parsed.host) && parsed.pathname.startsWith("/wp-content/")) {
+      return parsed.pathname + parsed.search;
+    }
+  } catch {
+    /* not a URL: leave as is */
+  }
+  return url;
+}
+
 function decodeEntities(text: string) {
   // Numeric entities are decoded as-is, so typographic quotes and dashes stay
   // exactly as WordPress shows them.
@@ -156,7 +176,7 @@ function mapTerm(raw: any): WpTerm {
   };
 }
 
-function mapEntry(raw: any): WpEntry {
+function mapEntry(site: SiteConfig, raw: any): WpEntry {
   const media = raw._embedded?.["wp:featuredmedia"]?.[0];
   const terms: any[] = (raw._embedded?.["wp:term"] ?? []).flat();
   const yoast = raw.yoast_head_json;
@@ -172,7 +192,10 @@ function mapEntry(raw: any): WpEntry {
     content: renderDivi(raw.content?.rendered ?? ""),
     image: media?.source_url
       ? {
-          src: media.media_details?.sizes?.medium_large?.source_url ?? media.source_url,
+          src: localAsset(
+            site,
+            media.media_details?.sizes?.medium_large?.source_url ?? media.source_url,
+          )!,
           alt: media.alt_text ?? "",
           width: media.media_details?.width,
           height: media.media_details?.height,
@@ -183,8 +206,13 @@ function mapEntry(raw: any): WpEntry {
       ? {
           title: yoast.title,
           description: yoast.description ?? yoast.og_description,
-          ogImage: yoast.og_image?.[0]?.url,
-          schema: yoast.schema,
+          ogImage: localAsset(site, yoast.og_image?.[0]?.url),
+          // Yoast writes the WordPress address into the schema; show the public one.
+          schema: yoast.schema
+            ? JSON.parse(
+                JSON.stringify(yoast.schema).split(site.wpUrl).join(`https://${site.domains[0]}`),
+              )
+            : undefined,
         }
       : undefined,
   };
@@ -212,7 +240,7 @@ export async function getPosts(
     ...Object.entries(filter).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`),
   ].join("&");
   const { data, totalPages } = await wpFetch(site, `${restBase}?${query}`, [tags.list(site)]);
-  return { items: (Array.isArray(data) ? data : []).map(mapEntry), totalPages };
+  return { items: (Array.isArray(data) ? data : []).map((raw: any) => mapEntry(site, raw)), totalPages };
 }
 
 /** One entry of a post type by slug ("posts", "pages"). */
@@ -226,7 +254,7 @@ export async function getBySlug(
     `${restBase}?slug=${encodeURIComponent(slug)}&_embed=wp:featuredmedia,wp:term`,
     [tags.entry(site, slug)],
   );
-  return Array.isArray(data) && data.length > 0 ? mapEntry(data[0]) : null;
+  return Array.isArray(data) && data.length > 0 ? mapEntry(site, data[0]) : null;
 }
 
 /** A term by slug from a taxonomy REST base ("categories", "tags"). */

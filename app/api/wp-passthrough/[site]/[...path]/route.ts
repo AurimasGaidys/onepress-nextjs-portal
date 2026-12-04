@@ -33,7 +33,11 @@ export async function GET(
   let body = await upstream.text();
 
   // Point every URL at the public domain (matters once WordPress moves to cms.*).
-  if (site.wpUrl !== publicOrigin) body = body.split(site.wpUrl).join(publicOrigin);
+  if (site.wpUrl !== publicOrigin) {
+    body = body.split(site.wpUrl).join(publicOrigin);
+    // Bare mentions of the WordPress hostname too (e.g. inside query strings).
+    body = body.split(new URL(site.wpUrl).host).join(site.domains[0]);
+  }
   // The XSL stylesheet lives in a WordPress plugin folder we do not expose.
   body = body.replace(/<\?xml-stylesheet[^>]*\?>/i, "");
   // Drop sitemap files for sections this site does not serve (see sitemapExclude).

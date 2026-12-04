@@ -1,7 +1,8 @@
-# Firebase App Hosting settings (test deployment in project portals-lt).
+# Firebase App Hosting settings (project portals-lt).
 
 runConfig:
-  minInstances: 0
+  # One instance stays warm so visitors never wait for a cold start.
+  minInstances: 1
   maxInstances: 2
   memoryMiB: 1024
   cpu: 1
@@ -16,9 +17,10 @@ env:
       - BUILD
       - RUNTIME
 
-  # Test deployment: keep search engines out.
+  # "1" closes the whole deployment to search engines. With "0" only the
+  # canonical domain is indexable; the *.hosted.app address stays noindex.
   - variable: SITE_NOINDEX
-    value: "1"
+    value: "0"
     availability:
       - BUILD
       - RUNTIME

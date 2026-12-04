@@ -24,13 +24,15 @@ const eventSlug: Record<string, string> = { pakruojyje: "pakruojo-kraste" };
 
 export const cityquest: SiteConfig = {
   id: "cityquest",
-  domains: ["cityquest.lt", "www.cityquest.lt", "next.cityquest.lt"],
-  wpUrl: process.env.CITYQUEST_WP_URL ?? "https://cityquest.lt",
+  domains: ["cityquest.lt", "www.cityquest.lt"],
+  // WordPress admin and API live on the cms. subdomain; the public domain
+  // is served by this app.
+  wpUrl: process.env.CITYQUEST_WP_URL ?? "https://cms.cityquest.lt",
   name: "CityQuest.lt",
   tagline: "didingų nuotykių namai",
   locale: "lt",
   logo: {
-    src: "https://cityquest.lt/wp-content/uploads/2025/03/logo_main.png",
+    src: "/wp-content/uploads/2025/03/logo_main.png",
     alt: "CityQuest",
     height: 30,
   },

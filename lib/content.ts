@@ -1,5 +1,6 @@
 import sanitizeHtml from "sanitize-html";
 import type { SiteConfig } from "@/sites/types";
+import { localAsset } from "@/lib/wp";
 
 /**
  * Cleans WordPress HTML before it is rendered:
@@ -14,7 +15,8 @@ export function prepareContent(
 ): string {
   const wpHosts = new Set([new URL(site.wpUrl).host, ...site.domains]);
 
-  return sanitizeHtml(html, {
+  const wpHost = new URL(site.wpUrl).host;
+  const clean = sanitizeHtml(html, {
     allowedTags: sanitizeHtml.defaults.allowedTags.concat([
       "img",
       "figure",
@@ -52,10 +54,10 @@ export function prepareContent(
         if (href) {
           try {
             const url = new URL(href, site.wpUrl);
-            const isUpload = url.pathname.startsWith("/wp-content/");
-            if (wpHosts.has(url.host) && !isUpload) {
+            if (wpHosts.has(url.host)) {
+              // Internal links and media files both become relative.
               attribs.href = url.pathname + url.search + url.hash;
-            } else if (!wpHosts.has(url.host)) {
+            } else {
               attribs.rel = "noopener";
             }
           } catch {
@@ -66,10 +68,45 @@ export function prepareContent(
       },
       img: (tagName, attribs) => ({
         tagName,
-        attribs: { ...attribs, loading: attribs.loading ?? "lazy", decoding: "async" },
+        attribs: {
+          ...attribs,
+          ...(attribs.src ? { src: localAsset(site, attribs.src)! } : {}),
+          ...(attribs.srcset ? { srcset: localSrcset(site, attribs.srcset) } : {}),
+          loading: attribs.loading ?? "lazy",
+          decoding: "async",
+        },
+      }),
+      source: (tagName, attribs) => ({
+        tagName,
+        attribs: {
+          ...attribs,
+          ...(attribs.src ? { src: localAsset(site, attribs.src)! } : {}),
+          ...(attribs.srcset ? { srcset: localSrcset(site, attribs.srcset) } : {}),
+        },
+      }),
+      video: (tagName, attribs) => ({
+        tagName,
+        attribs: {
+          ...attribs,
+          ...(attribs.src ? { src: localAsset(site, attribs.src)! } : {}),
+          ...(attribs.poster ? { poster: localAsset(site, attribs.poster)! } : {}),
+        },
       }),
     },
   });
+  // Any remaining mention of the WordPress hostname (e.g. inside a query
+  // string of an outside link) is shown as the public domain.
+  return wpHost === site.domains[0] ? clean : clean.split(wpHost).join(site.domains[0]);
+}
+
+function localSrcset(site: SiteConfig, srcset: string): string {
+  return srcset
+    .split(",")
+    .map((candidate) => {
+      const [url, ...descriptor] = candidate.trim().split(/\s+/);
+      return [localAsset(site, url), ...descriptor].join(" ");
+    })
+    .join(", ");
 }
 
 /** Returns the first element (with its children) that carries the given class. */
