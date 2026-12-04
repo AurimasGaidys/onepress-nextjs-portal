@@ -36,7 +36,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description: result.seoDescription ?? result.description,
       alternates: { canonical },
-      robots: result.noindex ? { index: false, follow: true } : undefined,
+      // Only set when needed: an explicit `undefined` would cancel the
+      // site-wide noindex that test deployments get from the layout.
+      ...(result.noindex ? { robots: { index: false, follow: true } } : {}),
       openGraph: { type: "website", title, url: canonical, siteName: site.name, locale: site.locale },
     };
   }

@@ -83,8 +83,9 @@ export const cityquest: SiteConfig = {
     { from: "/event/", to: "/miestu-sventes/" },
     { from: "/events/", to: "/miestu-sventes/" },
   ],
-  // Authors are noindex here; products and events no longer exist.
-  sitemapExclude: ["author", "product", "product_cat", "tribe_events", "tribe_events_cat"],
+  // Products and events no longer exist. (Author pages are real archives now
+  // that the headless-revalidate plugin is installed, so they stay listed.)
+  sitemapExclude: ["product", "product_cat", "tribe_events", "tribe_events_cat"],
   // From the live author sitemap (2026-12-04).
   authors: {
     "functions-bot": { id: 2, name: "Ponas Botas" },
