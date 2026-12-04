@@ -1,13 +1,12 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { getSite, getSiteIdByHost } from "@/sites";
+import { resolveRequest } from "@/sites";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
-  const host = ((await headers()).get("host") ?? "").split(":")[0].toLowerCase();
-  const site = getSite(getSiteIdByHost(host));
+  const { site, kind } = resolveRequest(await headers());
   // Test deployments and any address other than the canonical domain stay
   // closed to crawlers.
-  if (process.env.SITE_NOINDEX === "1" || !site || host !== site.domains[0]) {
+  if (process.env.SITE_NOINDEX === "1" || !site || kind !== "canonical") {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
   return {
