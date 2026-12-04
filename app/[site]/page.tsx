@@ -4,6 +4,7 @@ import { getSite } from "@/sites";
 import { getPageById, getPosts } from "@/lib/wp";
 import { extractBlock, prepareLandingBlock } from "@/lib/content";
 import { PostGrid } from "@/components/PostGrid";
+import { JsonLd } from "@/components/JsonLd";
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -23,7 +24,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: "/" },
-    openGraph: { type: "website", title, description, url: "/", siteName: site.name, locale: site.locale },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: "/",
+      siteName: site.name,
+      locale: site.locale,
+      images: page?.ogImage ? [page.ogImage] : undefined,
+    },
   };
 }
 
@@ -65,6 +74,7 @@ export default async function HomePage({ params }: Props) {
           </p>
         )}
       </section>
+      <JsonLd schema={wpPage?.schema} />
     </>
   );
 }

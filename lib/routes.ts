@@ -29,6 +29,8 @@ export type Archive = {
   items: WpEntry[];
   page: number;
   totalPages: number;
+  /** Yoast structured data for the archive, if any. */
+  schema?: unknown;
   /** Path of page 1, with trailing slash. */
   basePath: string;
   noindex?: boolean;
@@ -112,6 +114,7 @@ export async function resolvePath(site: SiteConfig, rawSegments: string[]): Prom
         description: term.description,
         seoTitle: term.seoTitle,
         seoDescription: term.seoDescription,
+        schema: term.schema,
         basePath: term.path,
       },
       page,
@@ -128,6 +131,7 @@ export async function resolvePath(site: SiteConfig, rawSegments: string[]): Prom
         description: term.description,
         seoTitle: term.seoTitle,
         seoDescription: term.seoDescription,
+        schema: term.schema,
         basePath: term.path,
       },
       page,

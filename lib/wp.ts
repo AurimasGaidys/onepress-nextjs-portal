@@ -15,6 +15,7 @@ export type WpTerm = {
   description?: string;
   seoTitle?: string;
   seoDescription?: string;
+  schema?: unknown;
 };
 
 export type WpEntryType = "post" | "page";
@@ -142,6 +143,20 @@ export function localAsset(site: SiteConfig, url: string | undefined): string | 
   return url;
 }
 
+/** Yoast writes the WordPress address into its schema; show the public one. */
+export function publicSchema(site: SiteConfig, schema: unknown): unknown {
+  if (!schema) return undefined;
+  const wpHost = new URL(site.wpUrl).host;
+  if (site.domains.includes(wpHost)) return schema;
+  return JSON.parse(
+    JSON.stringify(schema)
+      .split(site.wpUrl)
+      .join(`https://${site.domains[0]}`)
+      .split(wpHost)
+      .join(site.domains[0]),
+  );
+}
+
 function decodeEntities(text: string) {
   // Numeric entities are decoded as-is, so typographic quotes and dashes stay
   // exactly as WordPress shows them.
@@ -163,7 +178,7 @@ function stripTags(html: string) {
 }
 
 
-function mapTerm(raw: any): WpTerm {
+function mapTerm(site: SiteConfig, raw: any): WpTerm {
   const yoast = raw.yoast_head_json;
   return {
     id: raw.id,
@@ -173,6 +188,7 @@ function mapTerm(raw: any): WpTerm {
     description: raw.description ? stripTags(raw.description) : undefined,
     seoTitle: yoast?.title,
     seoDescription: yoast?.description,
+    schema: publicSchema(site, yoast?.schema),
   };
 }
 
@@ -201,18 +217,13 @@ function mapEntry(site: SiteConfig, raw: any): WpEntry {
           height: media.media_details?.height,
         }
       : undefined,
-    categories: terms.filter((t) => t?.taxonomy === "category").map(mapTerm),
+    categories: terms.filter((t) => t?.taxonomy === "category").map((t) => mapTerm(site, t)),
     seo: yoast
       ? {
           title: yoast.title,
           description: yoast.description ?? yoast.og_description,
           ogImage: localAsset(site, yoast.og_image?.[0]?.url),
-          // Yoast writes the WordPress address into the schema; show the public one.
-          schema: yoast.schema
-            ? JSON.parse(
-                JSON.stringify(yoast.schema).split(site.wpUrl).join(`https://${site.domains[0]}`),
-              )
-            : undefined,
+          schema: publicSchema(site, yoast.schema),
         }
       : undefined,
   };
@@ -266,14 +277,20 @@ export async function getTermBySlug(
   const { data } = await wpFetch(site, `${restBase}?slug=${encodeURIComponent(slug)}`, [
     tags.list(site),
   ]);
-  return Array.isArray(data) && data.length > 0 ? mapTerm(data[0]) : null;
+  return Array.isArray(data) && data.length > 0 ? mapTerm(site, data[0]) : null;
 }
 
 /** Content and SEO fields of one WordPress page (used for the landing page). */
 export async function getPageById(
   site: SiteConfig,
   id: number,
-): Promise<{ content: string; seoTitle?: string; seoDescription?: string } | null> {
+): Promise<{
+  content: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  ogImage?: string;
+  schema?: unknown;
+} | null> {
   const { data } = await wpFetch(site, `pages/${id}?_fields=id,content,yoast_head_json`, [
     tags.list(site),
   ]);
@@ -283,6 +300,8 @@ export async function getPageById(
     content: raw.content.rendered ?? "",
     seoTitle: raw.yoast_head_json?.title,
     seoDescription: raw.yoast_head_json?.description,
+    ogImage: localAsset(site, raw.yoast_head_json?.og_image?.[0]?.url),
+    schema: publicSchema(site, raw.yoast_head_json?.schema),
   };
 }
 

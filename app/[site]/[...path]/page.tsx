@@ -6,6 +6,7 @@ import { resolvePath } from "@/lib/routes";
 import { formatDate, prepareContent } from "@/lib/content";
 import { PostGrid } from "@/components/PostGrid";
 import { Pagination } from "@/components/Pagination";
+import { JsonLd } from "@/components/JsonLd";
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -81,6 +82,7 @@ export default async function CatchAllPage({ params }: Props) {
         )}
         <PostGrid posts={result.items} />
         <Pagination basePath={result.basePath} page={result.page} totalPages={result.totalPages} />
+        {result.page === 1 && <JsonLd schema={result.schema} />}
       </>
     );
   }
@@ -117,14 +119,7 @@ export default async function CatchAllPage({ params }: Props) {
         className="entry-content"
         dangerouslySetInnerHTML={{ __html: prepareContent(site, entry.content) }}
       />
-      {entry.seo?.schema != null && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(entry.seo.schema).replace(/</g, "\\u003c"),
-          }}
-        />
-      )}
+      <JsonLd schema={entry.seo?.schema} />
     </article>
   );
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Headless Revalidate
  * Description: Tells the Next.js frontend to refresh a page when a post or page is published, updated or removed, and lists an author's posts for the frontend's author pages.
- * Version: 0.3.0
+ * Version: 0.4.0
  *
  * Add to wp-config.php:
  *   define('HEADLESS_REVALIDATE_URL', 'https://next.cityquest.lt/api/revalidate/');
@@ -87,3 +87,48 @@ add_action('rest_api_init', function () {
         },
     ));
 });
+
+/**
+ * Keep the WordPress address out of search engines.
+ *
+ * WordPress now lives on a separate address (for example cms.example.com) and
+ * the public site is served by the frontend. Without this, every page would
+ * exist twice. Visitors and crawlers who open a page here are sent to the same
+ * path on the public site with a permanent redirect.
+ *
+ * Not redirected: logged-in users (editors, previews), the admin, the REST API,
+ * feeds, sitemaps and robots.txt - the frontend reads those from here.
+ *
+ * The public address is taken from HEADLESS_FRONTEND_URL in wp-config.php, or,
+ * if that is not set, by removing a leading "cms." from this site's host name.
+ */
+function headless_frontend_url() {
+    if (defined('HEADLESS_FRONTEND_URL') && HEADLESS_FRONTEND_URL) {
+        return rtrim(HEADLESS_FRONTEND_URL, '/');
+    }
+    $host = (string) wp_parse_url(home_url(), PHP_URL_HOST);
+    if (strpos($host, 'cms.') === 0) {
+        return 'https://' . substr($host, 4);
+    }
+    return '';
+}
+
+add_action('template_redirect', function () {
+    if (is_user_logged_in() || is_feed() || is_robots() || is_preview() || is_admin() || wp_doing_ajax()) {
+        return;
+    }
+    if (defined('REST_REQUEST') && REST_REQUEST) {
+        return;
+    }
+    $uri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/';
+    // Yoast sitemaps and their stylesheet.
+    if (preg_match('#(sitemap[^/]*\.xml|\.xsl)(\?.*)?$#i', $uri)) {
+        return;
+    }
+    $frontend = headless_frontend_url();
+    if ($frontend === '') {
+        return;
+    }
+    wp_redirect($frontend . $uri, 301, 'Headless Revalidate');
+    exit;
+}, 1);
