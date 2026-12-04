@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!site) return {};
   const page = site.home.wpPageId ? await getPageById(site, site.home.wpPageId) : null;
   const title = page?.seoTitle ?? `${site.home.title} - ${site.name}`;
-  const description = page?.seoDescription;
+  const description = page?.seoDescription ?? site.descriptions?.home ?? site.home.intro;
   return {
     title,
     description,

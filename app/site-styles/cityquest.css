@@ -135,12 +135,12 @@ body[data-site="cityquest"] .cq-pill {
 
 body[data-site="cityquest"] .cq-pill--soon {
   background: #fbefd4;
-  color: #9a6d12;
+  color: #7a5408;
 }
 
 body[data-site="cityquest"] .cq-pill--now {
   background: #d8f2ef;
-  color: #0f7f78;
+  color: #0c6660;
 }
 
 body[data-site="cityquest"] .cq-card h3 {

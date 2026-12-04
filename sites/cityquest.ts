@@ -105,11 +105,11 @@ export const cityquest: SiteConfig = {
       surface: "#ffffff",
       text: "#666666",
       heading: "#333333",
-      muted: "#8a8a8a",
+      muted: "#6b6b6b",
       border: "#e2e2e2",
       accent: "#2b2b2b",
       accentText: "#ffffff",
-      link: "#a8791c",
+      link: "#8f6412",
       headerBg: "#ffffff",
       headerText: "rgba(0,0,0,0.6)",
       footerBg: "#222222",
@@ -131,6 +131,11 @@ export const cityquest: SiteConfig = {
     card: "bordered",
     columns: 3,
     article: "narrow",
+  },
+  // Used when Yoast has no meta description. {title} is the archive name.
+  descriptions: {
+    home: "Miestų šventės, mugės ir festivaliai Lietuvoje su patikrintomis datomis bei gidai, ką veikti penkiolikoje Lietuvos miestų.",
+    archive: "{title}: naujausi straipsniai, renginiai ir naujienos svetainėje CityQuest.lt.",
   },
   // Same property the WordPress site used (MonsterInsights).
   ga4Id: "G-0775CLGDYE",

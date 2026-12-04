@@ -87,6 +87,8 @@ export type SiteConfig = {
   authors?: Record<string, { id: number; name: string }>;
   theme: ThemeTokens;
   layout: LayoutVariants;
+  /** Fallback meta descriptions for pages where WordPress (Yoast) has none. */
+  descriptions?: { home?: string; archive?: string };
   /** Google Analytics 4 measurement id (G-...). Loaded only on the canonical domain. */
   ga4Id?: string;
   /**

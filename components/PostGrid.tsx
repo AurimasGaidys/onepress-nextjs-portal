@@ -1,7 +1,18 @@
 import type { WpEntry } from "@/lib/wp";
 import { formatDate } from "@/lib/content";
 
-function PostCard({ post, featured = false }: { post: WpEntry; featured?: boolean }) {
+type Level = "h2" | "h3";
+
+function PostCard({
+  post,
+  featured = false,
+  level,
+}: {
+  post: WpEntry;
+  featured?: boolean;
+  level: Level;
+}) {
+  const Title = level;
   return (
     <article className={featured ? "card card-featured" : "card"}>
       <a className="card-image" href={post.path} tabIndex={-1} aria-hidden="true">
@@ -11,9 +22,9 @@ function PostCard({ post, featured = false }: { post: WpEntry; featured?: boolea
         )}
       </a>
       <div className="card-body">
-        <h3 className="card-title">
+        <Title className="card-title">
           <a href={post.path}>{post.title}</a>
-        </h3>
+        </Title>
         <time className="card-date" dateTime={post.date}>
           {formatDate(post.date)}
         </time>
@@ -23,15 +34,27 @@ function PostCard({ post, featured = false }: { post: WpEntry; featured?: boolea
   );
 }
 
-export function PostGrid({ posts, featured }: { posts: WpEntry[]; featured?: WpEntry }) {
+/**
+ * `titleLevel` keeps the heading outline correct: "h3" under a section
+ * heading (home), "h2" directly under the page title (archives).
+ */
+export function PostGrid({
+  posts,
+  featured,
+  titleLevel = "h3",
+}: {
+  posts: WpEntry[];
+  featured?: WpEntry;
+  titleLevel?: Level;
+}) {
   if (posts.length === 0) return <p>Įrašų nerasta.</p>;
   const rest = featured ? posts.filter((p) => p.id !== featured.id) : posts;
   return (
     <>
-      {featured && <PostCard post={featured} featured />}
+      {featured && <PostCard post={featured} featured level={titleLevel} />}
       <div className="grid">
         {rest.map((post) => (
-          <PostCard key={post.id} post={post} />
+          <PostCard key={post.id} post={post} level={titleLevel} />
         ))}
       </div>
     </>

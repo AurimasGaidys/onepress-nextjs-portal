@@ -35,7 +35,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       result.page > 1 ? `${result.basePath}page/${result.page}/` : result.basePath;
     return {
       title,
-      description: result.seoDescription ?? result.description,
+      description:
+        result.seoDescription ??
+        result.description ??
+        site.descriptions?.archive?.replace("{title}", result.title),
       alternates: { canonical },
       // Only set when needed: an explicit `undefined` would cancel the
       // site-wide noindex that test deployments get from the layout.
@@ -80,7 +83,7 @@ export default async function CatchAllPage({ params }: Props) {
         {result.description && result.page === 1 && (
           <p className="archive-description">{result.description}</p>
         )}
-        <PostGrid posts={result.items} />
+        <PostGrid posts={result.items} titleLevel="h2" />
         <Pagination basePath={result.basePath} page={result.page} totalPages={result.totalPages} />
         {result.page === 1 && <JsonLd schema={result.schema} />}
       </>
