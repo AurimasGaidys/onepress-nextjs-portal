@@ -6,10 +6,9 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Analytics } from "@/components/Analytics";
 import { CookieNotice } from "@/components/CookieNotice";
-// Self-hosted fonts (no request to Google): only the files a page actually
-// uses are downloaded by the browser.
-import "@fontsource-variable/open-sans/wght.css";
-import "@fontsource-variable/open-sans/wght-italic.css";
+// Self-hosted font (no request to Google), limited to the character sets
+// the sites need. See app/fonts/open-sans.css.
+import "../fonts/open-sans.css";
 import "../globals.css";
 import "../site-styles/cityquest.css";
 
