@@ -8,3 +8,5 @@ next-env.d.ts
 
 wordpress-plugin/*.zip
 firebase-debug*.log
+
+*.local.txt

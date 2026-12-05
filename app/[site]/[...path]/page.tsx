@@ -8,7 +8,9 @@ import { PostGrid } from "@/components/PostGrid";
 import { Pagination } from "@/components/Pagination";
 import { JsonLd } from "@/components/JsonLd";
 
-export const revalidate = 300;
+// Pages (and the CDN copy) are refreshed at most once a minute. Rendering
+// reuses cached WordPress data, so this does not add load on WordPress.
+export const revalidate = 60;
 export const dynamicParams = true;
 export function generateStaticParams() {
   return [];

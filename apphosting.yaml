@@ -25,8 +25,10 @@ env:
       - BUILD
       - RUNTIME
 
+  # How long data fetched from WordPress may be reused. The publish hook
+  # refreshes changed content at once; this is the safety net if a hook is lost.
   - variable: REVALIDATE_SECONDS
-    value: "300"
+    value: "900"
     availability:
       - BUILD
       - RUNTIME
@@ -38,8 +40,9 @@ env:
       - BUILD
       - RUNTIME
 
-  # To enable the publish hook, create the secret once with
-  #   firebase apphosting:secrets:set revalidate-secret --project portals-lt
-  # and then uncomment:
-  # - variable: REVALIDATE_SECRET
-  #   secret: revalidate-secret
+  # Shared secret between the WordPress plugin and /api/revalidate/
+  # (stored in Cloud Secret Manager; the same value is in wp-config.php).
+  - variable: REVALIDATE_SECRET
+    secret: revalidate-secret
+    availability:
+      - RUNTIME
