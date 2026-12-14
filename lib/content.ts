@@ -109,6 +109,50 @@ function localSrcset(site: SiteConfig, srcset: string): string {
     .join(", ");
 }
 
+const SCRIPT_BLOCK = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+const ATTRIBUTE = /([^\s"'<>\/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+const MAX_JSON_LD_CHARS = 100_000;
+const MAX_JSON_LD_BLOCKS = 20;
+
+/** True when the tag's own `type` attribute (not data-type etc.) is JSON-LD. */
+function isJsonLdScript(attrs: string): boolean {
+  for (const m of attrs.matchAll(ATTRIBUTE)) {
+    if (m[1].toLowerCase() !== "type") continue;
+    const value = (m[2] ?? m[3] ?? m[4] ?? "").trim().toLowerCase();
+    return value.split(";")[0].trim() === "application/ld+json";
+  }
+  return false;
+}
+
+/**
+ * Takes schema.org JSON-LD blocks that editors placed in the article body
+ * (e.g. Event markup on season pages) out of the HTML, so the sanitiser does
+ * not drop them. Each block must parse as JSON; invalid ones are discarded.
+ * The parsed objects are re-serialised by <JsonLd>, which escapes "<", so no
+ * markup from the block itself ever reaches the page.
+ */
+export function extractJsonLd(html: string): { html: string; schemas: unknown[] } {
+  const schemas: unknown[] = [];
+  const rest = html.replace(SCRIPT_BLOCK, (all, attrs: string, body: string) => {
+    // Other scripts stay in place; the sanitiser removes them as before.
+    if (!isJsonLdScript(attrs)) return all;
+    if (body.length > MAX_JSON_LD_CHARS || schemas.length >= MAX_JSON_LD_BLOCKS) return "";
+    try {
+      const parsed: unknown = JSON.parse(body.trim());
+      // Serialise now: a structure too deep to stringify is dropped here
+      // instead of failing the page render later in <JsonLd>.
+      if (parsed !== null && typeof parsed === "object") {
+        JSON.stringify(parsed);
+        schemas.push(parsed);
+      }
+    } catch {
+      /* invalid or unserialisable JSON: drop it, as the sanitiser would */
+    }
+    return "";
+  });
+  return { html: rest, schemas };
+}
+
 /** Returns the first element (with its children) that carries the given class. */
 export function extractBlock(html: string, className: string): string | null {
   const open = new RegExp(`<(div|section)\\b[^>]*class="[^"]*\\b${className}\\b(?![-_\\w])[^"]*"[^>]*>`, "i");

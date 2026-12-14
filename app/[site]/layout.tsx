@@ -21,7 +21,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     metadataBase: new URL(`https://${site.domains[0]}`),
     title: { default: site.name, template: `%s` },
     description: site.tagline,
-    robots: process.env.SITE_NOINDEX === "1" ? { index: false, follow: false } : undefined,
+    // Large image previews are what Google Discover needs; without this meta
+    // Google may show only a thumbnail. Test hosts still get the noindex
+    // X-Robots-Tag header from proxy.ts, which wins over this meta.
+    robots:
+      process.env.SITE_NOINDEX === "1"
+        ? { index: false, follow: false }
+        : {
+            index: true,
+            follow: true,
+            "max-image-preview": "large",
+            "max-snippet": -1,
+            "max-video-preview": -1,
+          },
   };
 }
 
@@ -39,6 +51,14 @@ export default async function SiteLayout({ children, params }: Props) {
             <link rel="stylesheet" href={theme.fonts.stylesheet} />
           </>
         )}
+        {/* Lets Google (Discover "Follow") and feed readers find the RSS feed,
+            which proxy.ts re-serves from WordPress. */}
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title={site.name}
+          href={`https://${site.domains[0]}/feed/`}
+        />
         <style dangerouslySetInnerHTML={{ __html: themeCss(site) }} />
       </head>
       <body

@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { getSite } from "@/sites";
 import { resolvePath } from "@/lib/routes";
-import { formatDate, prepareContent } from "@/lib/content";
+import { extractJsonLd, formatDate, prepareContent } from "@/lib/content";
 import { PostGrid } from "@/components/PostGrid";
 import { Pagination } from "@/components/Pagination";
 import { JsonLd } from "@/components/JsonLd";
@@ -97,6 +97,9 @@ export default async function CatchAllPage({ params }: Props) {
   // Some WordPress pages carry their own <h1> inside the content; a second
   // one from the title would hurt SEO, so the title is skipped there.
   const hasOwnH1 = /<h1[\s>]/i.test(entry.content);
+  // JSON-LD written into the article body would be stripped by the sanitiser;
+  // render it as structured data instead.
+  const body = extractJsonLd(entry.content);
   return (
     <article className="entry">
       <header className="entry-header">
@@ -122,9 +125,12 @@ export default async function CatchAllPage({ params }: Props) {
       )}
       <div
         className="entry-content"
-        dangerouslySetInnerHTML={{ __html: prepareContent(site, entry.content) }}
+        dangerouslySetInnerHTML={{ __html: prepareContent(site, body.html) }}
       />
       <JsonLd schema={entry.seo?.schema} />
+      {body.schemas.map((schema, i) => (
+        <JsonLd key={i} schema={schema} />
+      ))}
     </article>
   );
 }
