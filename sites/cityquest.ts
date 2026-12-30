@@ -84,6 +84,8 @@ export const cityquest: SiteConfig = {
     { from: "/shop/", to: "/ghosts/" },
     { from: "/event/", to: "/miestu-sventes/" },
     { from: "/events/", to: "/miestu-sventes/" },
+    // Page 13762 renamed to the year-specific slug (Aurimas, 2026-12-30).
+    { from: "/kaziuko-muge/", to: "/kaziuko-muge-2027/" },
   ],
   // Products and events no longer exist. (Author pages are real archives now
   // that the headless-revalidate plugin is installed, so they stay listed.)
