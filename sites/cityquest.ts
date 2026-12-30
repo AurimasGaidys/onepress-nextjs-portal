@@ -91,6 +91,18 @@ export const cityquest: SiteConfig = {
     { from: "/juros-svente/", to: "/juros-svente-2027/" },
     { from: "/vilniaus-dienos/", to: "/vilniaus-dienos-2027/" },
     { from: "/kauno-diena/", to: "/kauno-diena-2027/" },
+    // Older 2027 event pages moved to year slugs as well (Aurimas, 2026-12-30).
+    { from: "/uzgavenes/", to: "/uzgavenes-2027/" },
+    { from: "/sartu-lenktynes/", to: "/sartu-lenktynes-2027/" },
+    { from: "/tramtatulis/", to: "/tramtatulis-2027/" },
+    { from: "/traku-vasara/", to: "/traku-vasara-2027/" },
+    { from: "/mazeikiu-miesto-svente/", to: "/mazeikiu-miesto-svente-2027/" },
+    { from: "/taurages-miesto-svente/", to: "/taurages-miesto-svente-2027/" },
+    { from: "/zapyskio-jonines/", to: "/zapyskio-jonines-2027/" },
+    { from: "/moletu-miesto-svente/", to: "/moletu-miesto-svente-2027/" },
+    { from: "/ignalinos-miesto-svente/", to: "/ignalinos-miesto-svente-2027/" },
+    { from: "/birzu-miesto-svente/", to: "/birzu-miesto-svente-2027/" },
+    { from: "/pakruojo-miesto-svente/", to: "/pakruojo-miesto-svente-2027/" },
   ],
   // Products and events no longer exist. (Author pages are real archives now
   // that the headless-revalidate plugin is installed, so they stay listed.)
