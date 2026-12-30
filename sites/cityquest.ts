@@ -86,6 +86,11 @@ export const cityquest: SiteConfig = {
     { from: "/events/", to: "/miestu-sventes/" },
     // Page 13762 renamed to the year-specific slug (Aurimas, 2026-12-30).
     { from: "/kaziuko-muge/", to: "/kaziuko-muge-2027/" },
+    // Evergreen pages 19272-19275 renamed to year slugs (Aurimas, 2026-12-30).
+    { from: "/jonines/", to: "/jonines-2027/" },
+    { from: "/juros-svente/", to: "/juros-svente-2027/" },
+    { from: "/vilniaus-dienos/", to: "/vilniaus-dienos-2027/" },
+    { from: "/kauno-diena/", to: "/kauno-diena-2027/" },
   ],
   // Products and events no longer exist. (Author pages are real archives now
   // that the headless-revalidate plugin is installed, so they stay listed.)
